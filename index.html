@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LC Biology Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --card-front: #1c2333;
+    --card-back: #0f2027;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --accent3: #f78166;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --border: #30363d;
+    --strand1: #388bfd;
+    --strand2: #3fb950;
+    --strand3: #d29922;
+    --strand4: #bc8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(56,139,253,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 80% 90%, rgba(63,185,80,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+  header { text-align: center; margin-bottom: 32px; }
+  header .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 6vw, 40px);
+    color: var(--text);
+    line-height: 1.1;
+  }
+  header h1 em { font-style: italic; color: var(--accent); }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+  .filter-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover { color: var(--text); border-color: var(--muted); }
+  .filter-btn.active { color: #fff; border-color: transparent; }
+  .filter-btn[data-strand="all"].active { background: var(--accent); }
+  .filter-btn[data-strand="nature"].active { background: var(--strand1); }
+  .filter-btn[data-strand="1"].active { background: var(--strand2); }
+  .filter-btn[data-strand="2"].active { background: var(--strand3); }
+  .filter-btn[data-strand="3"].active { background: var(--strand4); }
+  .progress-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .progress-track { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+  .progress-label { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .card-area {
+    perspective: 1200px;
+    margin-bottom: 24px;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card-scene {
+    width: 100%;
+    max-width: 640px;
+    height: 300px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .card-scene.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 28px;
+    text-align: center;
+    border: 1px solid var(--border);
+    transition: border-color 0.3s;
+  }
+  .card-front { background: var(--card-front); }
+  .card-back { background: var(--card-back); transform: rotateY(180deg); border-color: rgba(56,139,253,0.3); }
+  .card-strand-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    opacity: 0.8;
+  }
+  .card-question { font-family: 'DM Serif Display', serif; font-size: clamp(17px, 3.5vw, 22px); line-height: 1.4; color: var(--text); }
+  .card-hint { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 16px; letter-spacing: 1px; }
+  .card-answer { font-size: clamp(14px, 2.8vw, 16px); line-height: 1.6; color: var(--text); }
+  .card-answer strong { color: var(--accent); font-weight: 500; }
+  .controls { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 22px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn:hover { background: var(--border); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.1); }
+  .btn.success { background: rgba(63,185,80,0.15); border-color: var(--accent2); color: var(--accent2); }
+  .btn.danger { background: rgba(247,129,102,0.15); border-color: var(--accent3); color: var(--accent3); }
+  .topic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-top: 40px; }
+  .topic-pill {
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topic-pill:hover { color: var(--text); border-color: var(--muted); }
+  .topic-pill .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .card-area { animation: cardIn 0.3s ease; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="label">Leaving Cert 2025/26</div>
+    <h1>5th Year <em>Biology</em></h1>
+  </header>
+  <div class="filters">
+    <button class="filter-btn active" data-strand="all">All</button>
+    <button class="filter-btn" data-strand="nature">Nature of Science</button>
+    <button class="filter-btn" data-strand="1">Strand 1</button>
+    <button class="filter-btn" data-strand="2">Strand 2</button>
+    <button class="filter-btn" data-strand="3">Strand 3</button>
+  </div>
+  <div class="progress-row">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">1 / 0</div>
+  </div>
+  <div class="card-area" id="cardArea" onclick="flipCard()">
+    <div class="card-scene" id="cardScene">
+      <div class="card-face card-front">
+        <div class="card-strand-tag" id="strandTag"></div>
+        <div class="card-question" id="cardQuestion">Loading...</div>
+        <div class="card-hint">tap to reveal answer</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="card-strand-tag" id="strandTagBack"></div>
+        <div class="card-answer" id="cardAnswer"></div>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn danger" onclick="markAndNext(false)">✗ Don't know</button>
+    <button class="btn" onclick="flipCard()">Flip</button>
+    <button class="btn success" onclick="markAndNext(true)">✓ Got it</button>
+  </div>
+  <div class="controls" style="margin-top:12px">
+    <button class="btn" onclick="prevCard()">← Prev</button>
+    <button class="btn" onclick="shuffle()">⇄ Shuffle</button>
+    <button class="btn" onclick="resetDeck()">↺ Reset</button>
+    <button class="btn" onclick="nextCard()">Next →</button>
+  </div>
+  <div class="topic-grid" id="topicGrid"></div>
+</div>
+<script>
+const STRANDS = {
+  nature: { label: 'Nature of Science', color: '#388bfd' },
+  '1': { label: 'Strand 1 — Organisation', color: '#3fb950' },
+  '2': { label: 'Strand 2 — Structures', color: '#d29922' },
+  '3': { label: 'Strand 3 — Interactions', color: '#bc8cff' },
+};
+const ALL_CARDS = [
+  { strand: 'nature', topic: 'Scientific Knowledge (Ch 1)', q: 'What is the difference between a hypothesis, a theory, and a scientific law?', a: '<strong>Hypothesis:</strong> a testable prediction. <strong>Theory:</strong> a well-supported explanation backed by repeated evidence. <strong>Scientific law:</strong> a description of an observed pattern (e.g. law of conservation of energy). Laws describe; theories explain.' },
+  { strand: 'nature', topic: 'Scientific Knowledge (Ch 1)', q: 'What makes a good scientific hypothesis?', a: 'It must be <strong>testable</strong> and <strong>falsifiable</strong> — there must be a possible experiment that could prove it wrong. It should make a specific, clear prediction.' },
+  { strand: 'nature', topic: 'Investigating in Science (Ch 2)', q: 'Distinguish between independent, dependent, and controlled variables.', a: '<strong>Independent variable (IV):</strong> what you deliberately change. <strong>Dependent variable (DV):</strong> what you measure/observe. <strong>Controlled variables:</strong> everything else kept constant to ensure a fair test.' },
+  { strand: 'nature', topic: 'Investigating in Science (Ch 2)', q: 'What is the purpose of a control in an experiment?', a: 'A control is a group/condition kept identical to the experimental group except the IV is absent. It provides a baseline for comparison, confirming any change in the DV is due to the IV.' },
+  { strand: 'nature', topic: 'Science in Society (Ch 3)', q: 'What is peer review and why is it important?', a: 'Before publication, other expert scientists <strong>critically evaluate</strong> a study\'s methods, data, and conclusions. It filters errors, fraud, and weak science — helping ensure scientific knowledge is reliable.' },
+  { strand: 'nature', topic: 'Biological Reasoning (Ch 4)', q: 'What is the difference between qualitative and quantitative data?', a: '<strong>Qualitative:</strong> descriptive, non-numerical (e.g. colour, texture). <strong>Quantitative:</strong> numerical measurements (e.g. 37°C, 5.2 g). Quantitative data is easier to analyse statistically.' },
+  { strand: '1', topic: 'Characteristics of Life (Ch 5)', q: 'List the 7 characteristics of living organisms (MRS GREN).', a: '<strong>M</strong>ovement, <strong>R</strong>espiration, <strong>S</strong>ensitivity, <strong>G</strong>rowth, <strong>R</strong>eproduction, <strong>E</strong>xcretion, <strong>N</strong>utrition. All living things share these features.' },
+  { strand: '1', topic: 'Characteristics of Life (Ch 5)', q: 'What distinguishes a prokaryotic cell from a eukaryotic cell?', a: '<strong>Prokaryotes</strong> (bacteria): no membrane-bound nucleus, no membrane-bound organelles, smaller ribosomes (70S). <strong>Eukaryotes</strong> (plants, animals, fungi): have a true nucleus and membrane-bound organelles.' },
+  { strand: '1', topic: 'Viruses (Ch 6)', q: 'Why are viruses not considered living organisms?', a: 'Viruses cannot independently carry out <strong>metabolism</strong> or <strong>reproduce</strong> — they must hijack a host cell\'s machinery. They have no cells, no ribosomes, and cannot respond to stimuli on their own.' },
+  { strand: '1', topic: 'Viruses (Ch 6)', q: 'Describe the lytic cycle of a virus.', a: '1. Virus <strong>attaches</strong> to host receptor. 2. Viral DNA/RNA is <strong>injected</strong>. 3. Host cell produces new viral parts (<strong>replication</strong>). 4. New viruses <strong>assembled</strong>. 5. Cell <strong>lyses</strong> (bursts), releasing viruses.' },
+  { strand: '1', topic: 'The Cell (Ch 7)', q: 'State the function of the mitochondrion.', a: 'Site of <strong>aerobic respiration</strong> — produces ATP (energy currency) via the Krebs cycle and oxidative phosphorylation. Has its own DNA and double membrane (inner membrane forms cristae).' },
+  { strand: '1', topic: 'The Cell (Ch 7)', q: 'What is the role of the endoplasmic reticulum (ER)?', a: '<strong>Rough ER</strong>: studded with ribosomes; synthesises and transports proteins. <strong>Smooth ER</strong>: no ribosomes; synthesises lipids and detoxifies chemicals. Both form a transport network inside the cell.' },
+  { strand: '1', topic: 'The Cell (Ch 7)', q: 'Describe the fluid mosaic model of the cell membrane.', a: 'A <strong>phospholipid bilayer</strong> (fluid) with proteins embedded throughout (mosaic). The hydrophilic heads face outward; hydrophobic tails face inward. Proteins act as channels, carriers, receptors, and enzymes.' },
+  { strand: '1', topic: 'Biomolecules (Ch 8)', q: 'What are the four main biological macromolecules?', a: '<strong>Carbohydrates</strong> (energy/structure), <strong>Lipids</strong> (energy storage, membranes), <strong>Proteins</strong> (structure, enzymes, transport), <strong>Nucleic acids</strong> — DNA & RNA (genetic information).' },
+  { strand: '1', topic: 'Biomolecules (Ch 8)', q: 'What bond joins amino acids together?', a: 'A <strong>peptide bond</strong>, formed by a condensation reaction between the carboxyl (–COOH) group of one amino acid and the amino (–NH₂) group of another, releasing water.' },
+  { strand: '1', topic: 'Biomolecules (Ch 8)', q: 'Distinguish between saturated and unsaturated fatty acids.', a: '<strong>Saturated:</strong> no double bonds between carbon atoms; solid at room temperature (e.g. butter). <strong>Unsaturated:</strong> one or more C=C double bonds; liquid at room temperature (e.g. olive oil).' },
+  { strand: '1', topic: 'DNA, RNA & Genetic Code (Ch 10)', q: 'Describe the structure of DNA.', a: 'DNA is a <strong>double helix</strong> of two antiparallel polynucleotide strands. Each nucleotide = deoxyribose sugar + phosphate + nitrogenous base. Bases pair: <strong>A–T</strong> (2 H-bonds) and <strong>G–C</strong> (3 H-bonds).' },
+  { strand: '1', topic: 'DNA, RNA & Genetic Code (Ch 10)', q: 'What is the central dogma of molecular biology?', a: '<strong>DNA → RNA → Protein.</strong> DNA is transcribed into mRNA, which is then translated into a polypeptide (protein) by ribosomes with the help of tRNA.' },
+  { strand: '1', topic: 'DNA, RNA & Genetic Code (Ch 10)', q: 'What is a codon and how does it relate to an amino acid?', a: 'A <strong>codon</strong> is a sequence of 3 bases on mRNA that codes for a specific amino acid. There are 64 possible codons (4³) for 20 amino acids — the code is <strong>degenerate</strong> (redundant) and universal.' },
+  { strand: '1', topic: 'Genetic Inheritance (Ch 11)', q: 'State Mendel\'s Law of Segregation.', a: 'Each organism has two alleles for each gene. During gamete formation, these <strong>separate (segregate)</strong> so each gamete carries only one allele. Alleles recombine randomly at fertilisation.' },
+  { strand: '1', topic: 'Genetic Inheritance (Ch 11)', q: 'What is the difference between genotype and phenotype?', a: '<strong>Genotype:</strong> the genetic makeup (alleles) an organism carries (e.g. Aa, BB). <strong>Phenotype:</strong> the observable physical expression of those genes (e.g. tall, blue eyes), influenced by genes AND environment.' },
+  { strand: '1', topic: 'Genetic Inheritance (Ch 11)', q: 'What is codominance? Give an example.', a: 'Both alleles are <strong>fully expressed</strong> in the heterozygote — neither is dominant over the other. Example: ABO blood group — genotype Iᴬ Iᴮ gives blood type AB.' },
+  { strand: '1', topic: 'Evolution (Ch 12)', q: 'Explain Darwin\'s mechanism of natural selection.', a: '1. Variation exists in populations. 2. More offspring are produced than survive. 3. Those with <strong>advantageous traits</strong> survive and reproduce. 4. Favourable traits are inherited and become more common over generations.' },
+  { strand: '1', topic: 'Evolution (Ch 12)', q: 'What is the difference between analogous and homologous structures?', a: '<strong>Homologous:</strong> same origin/structure, different function (e.g. human arm & whale flipper) — evidence of common ancestry. <strong>Analogous:</strong> different origin, same function (e.g. bird wing & insect wing) — convergent evolution.' },
+  { strand: '2', topic: 'Enzymes (Ch 13)', q: 'What is an enzyme and how does it work?', a: 'Enzymes are biological <strong>catalysts</strong> (proteins) that speed up reactions without being consumed. The substrate fits into the active site (lock-and-key or induced fit), lowering activation energy.' },
+  { strand: '2', topic: 'Enzymes (Ch 13)', q: 'How does temperature affect enzyme activity?', a: 'Activity increases up to the <strong>optimum temperature</strong> (~37°C in humans). Above it, the enzyme <strong>denatures</strong> — the active site changes shape irreversibly. Below it, kinetic energy drops and rate slows.' },
+  { strand: '2', topic: 'Enzymes (Ch 13)', q: 'Distinguish between competitive and non-competitive inhibition.', a: '<strong>Competitive:</strong> inhibitor resembles substrate, blocks active site. Effect reduced by adding more substrate. <strong>Non-competitive:</strong> inhibitor binds allosteric site, changes active site shape permanently. Adding substrate doesn\'t help.' },
+  { strand: '2', topic: 'Photosynthesis (Ch 14)', q: 'Write the overall equation for photosynthesis.', a: '6CO₂ + 6H₂O + <strong>light energy</strong> → C₆H₁₂O₆ + 6O₂. Carbon dioxide and water are converted into glucose and oxygen using light energy captured by chlorophyll.' },
+  { strand: '2', topic: 'Photosynthesis (Ch 14)', q: 'Where do the light-dependent and light-independent reactions occur?', a: '<strong>Light-dependent:</strong> thylakoid membranes (grana) — produces ATP and NADPH, splits water (photolysis). <strong>Light-independent (Calvin cycle):</strong> stroma — uses ATP & NADPH to fix CO₂ into glucose.' },
+  { strand: '2', topic: 'Photosynthesis (Ch 14)', q: 'What factors limit the rate of photosynthesis?', a: '<strong>Light intensity</strong> (more light → more rate, to a point), <strong>CO₂ concentration</strong> (more CO₂ → more rate), <strong>temperature</strong> (enzyme-controlled), and <strong>water availability</strong>.' },
+  { strand: '2', topic: 'Cell Division & Cancer (Ch 16)', q: 'What are the stages of mitosis?', a: '<strong>PMAT:</strong> Prophase (chromosomes condense), Metaphase (align at equator), Anaphase (chromatids pulled apart), Telophase (nuclei reform). Result: 2 genetically identical diploid daughter cells.' },
+  { strand: '2', topic: 'Cell Division & Cancer (Ch 16)', q: 'How does cancer arise from cell division?', a: 'Mutations in genes controlling the cell cycle (proto-oncogenes → oncogenes; tumour suppressor genes) cause <strong>uncontrolled mitosis</strong>. Cells divide without stopping, forming a tumour. Metastasis = spreading to other tissues.' },
+  { strand: '2', topic: 'Cell Division & Cancer (Ch 16)', q: 'What is the difference between meiosis I and meiosis II?', a: '<strong>Meiosis I</strong>: homologous pairs separate (reduction division — chromosome number halved). <strong>Meiosis II</strong>: sister chromatids separate (like mitosis). Result: 4 haploid, genetically unique cells.' },
+  { strand: '2', topic: 'Musculoskeletal System (Ch 18)', q: 'How does a skeletal muscle contract (sliding filament theory)?', a: 'Myosin heads bind actin filaments and pull them inward (<strong>power stroke</strong>), shortening the sarcomere. Requires ATP and Ca²⁺ (released from sarcoplasmic reticulum). Actin slides over myosin — thick filaments don\'t shorten.' },
+  { strand: '2', topic: 'Musculoskeletal System (Ch 18)', q: 'What is the role of antagonistic muscle pairs?', a: 'Muscles can only <strong>pull</strong>, not push. Antagonistic pairs work in opposition: when the agonist contracts, the antagonist relaxes. Example: biceps flexes, triceps extends the forearm.' },
+  { strand: '2', topic: 'Transport across Membranes (Ch 25)', q: 'Define osmosis.', a: 'The net movement of <strong>water molecules</strong> across a selectively permeable membrane from a region of <strong>high water potential</strong> (low solute) to a region of <strong>low water potential</strong> (high solute) — passive process.' },
+  { strand: '2', topic: 'Transport across Membranes (Ch 25)', q: 'What happens to a plant cell placed in hypertonic solution?', a: 'The cell loses water by osmosis → the cytoplasm shrinks away from the cell wall (<strong>plasmolysis</strong>). The cell becomes flaccid. In extreme cases, the plant wilts. The cell wall prevents full collapse.' },
+  { strand: '2', topic: 'Transport across Membranes (Ch 25)', q: 'Compare active transport with diffusion.', a: '<strong>Diffusion:</strong> passive (no ATP), high→low concentration. <strong>Active transport:</strong> requires ATP, low→high concentration, uses carrier proteins (pumps). Example: sodium-potassium pump in nerve cells.' },
+  { strand: '2', topic: 'Digestive System (Ch 27)', q: 'Where does chemical digestion of protein begin?', a: 'In the <strong>stomach</strong>. Pepsin (activated from pepsinogen by HCl) breaks peptide bonds in proteins. Continues in the small intestine with proteases (trypsin, chymotrypsin) from the pancreas.' },
+  { strand: '2', topic: 'Digestive System (Ch 27)', q: 'What adaptations does the small intestine have for absorption?', a: '<strong>Villi & microvilli</strong> (brush border) → massive surface area. Rich blood supply (capillaries + lacteals). Thin walls (one cell thick). Long length (~6–7 m). Lacteal absorbs fats; capillaries absorb glucose/amino acids.' },
+  { strand: '2', topic: 'Circulatory System (Ch 29)', q: 'Describe the path of blood through the heart.', a: 'Deoxygenated blood: vena cava → <strong>right atrium</strong> → right ventricle → pulmonary artery → lungs. Oxygenated blood: pulmonary vein → <strong>left atrium</strong> → left ventricle → aorta → body. (Double circulation).' },
+  { strand: '2', topic: 'Circulatory System (Ch 29)', q: 'What is the difference between arteries, veins, and capillaries?', a: '<strong>Arteries:</strong> thick muscular walls, carry blood away from heart (usually oxygenated). <strong>Veins:</strong> thinner walls, valves, carry blood to heart. <strong>Capillaries:</strong> one cell thick, site of gas/nutrient exchange.' },
+  { strand: '3', topic: 'Ecology & Biodiversity (Ch 31)', q: 'Define ecosystem, community, and population.', a: '<strong>Population:</strong> all individuals of one species in an area. <strong>Community:</strong> all populations of different species in an area. <strong>Ecosystem:</strong> community + its abiotic (non-living) environment.' },
+  { strand: '3', topic: 'Ecology & Biodiversity (Ch 31)', q: 'What is biodiversity and why is it important?', a: '<strong>Biodiversity</strong> = variety of life (genetic, species, ecosystem diversity). Important for ecosystem stability, resilience, food chains, medicine (drug sources), and ecosystem services (clean air, water, pollination).' },
+  { strand: '3', topic: 'Ecology & Biodiversity (Ch 31)', q: 'What is the difference between a food chain and a food web?', a: 'A <strong>food chain</strong> shows a single linear feeding sequence (producer → primary consumer → secondary consumer). A <strong>food web</strong> shows all interconnected food chains in an ecosystem — more realistic.' },
+  { strand: '3', topic: 'Ecology & Biodiversity (Ch 31)', q: 'What happens to energy at each trophic level?', a: 'Only ~<strong>10%</strong> of energy is transferred to the next trophic level. ~90% is lost as heat (respiration), waste, movement. This limits food chain length and explains why pyramids of energy narrow at higher levels.' },
+  { strand: '3', topic: 'Investigating an Ecosystem (Ch 32)', q: 'What is a transect and when is it used?', a: 'A <strong>transect</strong> is a line along which samples are taken at regular intervals. Used to study how species distribution changes along an environmental gradient (e.g. shore zones, from grassland to woodland).' },
+  { strand: '3', topic: 'Investigating an Ecosystem (Ch 32)', q: 'How is a quadrat used to estimate population size?', a: 'Place quadrats randomly in the study area. Count individuals/species within each. Calculate mean per quadrat × total area = <strong>estimated population</strong>. Larger sample size = more reliable estimate.' },
+  { strand: '3', topic: 'Investigating an Ecosystem (Ch 32)', q: 'What is the mark-release-recapture method?', a: 'Capture a sample, <strong>mark</strong> them, release. Later, recapture a second sample. Population estimate = (1st catch × 2nd catch) ÷ number of marked animals in 2nd catch. Assumes marks don\'t affect survival.' },
+];
+let currentStrand = 'all';
+let deck = [];
+let currentIndex = 0;
+let isFlipped = false;
+let known = new Set();
+function getFilteredDeck() {
+  return currentStrand === 'all' ? [...ALL_CARDS] : ALL_CARDS.filter(c => c.strand === currentStrand);
+}
+function shuffle() {
+  deck = getFilteredDeck().sort(() => Math.random() - 0.5);
+  currentIndex = 0; known.clear(); renderCard();
+}
+function resetDeck() {
+  deck = getFilteredDeck();
+  currentIndex = 0; known.clear(); renderCard();
+}
+function renderCard() {
+  if (!deck.length) return;
+  isFlipped = false;
+  document.getElementById('cardScene').classList.remove('flipped');
+  const card = deck[currentIndex];
+  const strand = STRANDS[card.strand];
+  const tagStyle = `background: ${strand.color}22; color: ${strand.color}; border: 1px solid ${strand.color}44;`;
+  document.getElementById('strandTag').textContent = strand.label;
+  document.getElementById('strandTag').style.cssText = tagStyle;
+  document.getElementById('strandTagBack').textContent = strand.label;
+  document.getElementById('strandTagBack').style.cssText = tagStyle;
+  document.getElementById('cardQuestion').textContent = card.q;
+  document.getElementById('cardAnswer').innerHTML = card.a;
+  const total = deck.length;
+  const current = currentIndex + 1;
+  document.getElementById('progressLabel').textContent = `${current} / ${total} · ${known.size} known`;
+  document.getElementById('progressFill').style.width = `${(known.size / total) * 100}%`;
+  renderTopicGrid();
+}
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('cardScene').classList.toggle('flipped', isFlipped);
+}
+function nextCard() {
+  if (currentIndex < deck.length - 1) { currentIndex++; renderCard(); }
+}
+function prevCard() {
+  if (currentIndex > 0) { currentIndex--; renderCard(); }
+}
+function markAndNext(isKnown) {
+  if (isKnown) known.add(currentIndex);
+  else known.delete(currentIndex);
+  if (currentIndex < deck.length - 1) { currentIndex++; renderCard(); }
+  else {
+    document.getElementById('progressLabel').textContent = `Done! ${known.size}/${deck.length} known`;
+    document.getElementById('progressFill').style.width = `${(known.size / deck.length) * 100}%`;
+  }
+}
+function renderTopicGrid() {
+  const topics = [...new Set(getFilteredDeck().map(c => c.topic))];
+  const grid = document.getElementById('topicGrid');
+  grid.innerHTML = topics.map(t => {
+    const strand = ALL_CARDS.find(c => c.topic === t).strand;
+    const color = STRANDS[strand].color;
+    return `<div class="topic-pill" onclick="jumpToTopic('${t.replace(/'/g,"\\'")}')">
+      <span class="dot" style="background:${color}"></span>${t}
+    </div>`;
+  }).join('');
+}
+function jumpToTopic(topic) {
+  const idx = deck.findIndex(c => c.topic === topic);
+  if (idx !== -1) { currentIndex = idx; renderCard(); window.scrollTo({top:0,behavior:'smooth'}); }
+}
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentStrand = btn.dataset.strand;
+    resetDeck();
+  });
+});
+resetDeck();
+</script>
+</body>
+</html>
